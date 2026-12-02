@@ -7,6 +7,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
+import org.bukkit.block.Block;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -16,17 +17,19 @@ import org.bukkit.inventory.meta.ItemMeta;
 import ru.atlantica.spawners.AtlanticaSpawners;
 import ru.atlantica.spawners.config.ContractDefinition;
 import ru.atlantica.spawners.contract.ContractManager;
+import ru.atlantica.spawners.core.MaterialNames;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 public final class ContractMenu implements InventoryHolder {
 
     public static final int HEADER = 4;
-    public static final int KILL = 20;
-    public static final int COLLECT = 22;
-    public static final int MINE = 24;
+    public static final int KILL = 18;
+    public static final int COLLECT = 20;
+    public static final int MINE = 22;
+    public static final int PLACE = 24;
+    public static final int BREAK = 26;
     public static final int TURN_IN = 31;
     public static final int NEXT = 40;
     public static final int CLOSE = 49;
@@ -39,13 +42,16 @@ public final class ContractMenu implements InventoryHolder {
     private final Player player;
     private final EntityType type;
     private final ContractDefinition definition;
+    private final Block block;
     private final Inventory inventory;
 
-    public ContractMenu(AtlanticaSpawners plugin, Player player, EntityType type, ContractDefinition definition) {
+    public ContractMenu(AtlanticaSpawners plugin, Player player, EntityType type,
+                        ContractDefinition definition, Block block) {
         this.plugin = plugin;
         this.player = player;
         this.type = type;
         this.definition = definition;
+        this.block = block;
         this.inventory = Bukkit.createInventory(
                 this,
                 SIZE,
@@ -55,6 +61,10 @@ public final class ContractMenu implements InventoryHolder {
     }
 
     public void open() {
+        if (!plugin.contracts().bind(player, type, block)) {
+            plugin.messages().send(player, "contract-other-spawner");
+            return;
+        }
         player.openInventory(inventory);
     }
 
@@ -63,7 +73,7 @@ public final class ContractMenu implements InventoryHolder {
             player.closeInventory();
             return;
         }
-        if (rawSlot == TURN_IN) {
+        if (rawSlot == TURN_IN || rawSlot == COLLECT) {
             handleTurnIn();
         }
     }
@@ -77,7 +87,11 @@ public final class ContractMenu implements InventoryHolder {
                         Placeholder.unparsed("current", Integer.toString(view.collect())),
                         Placeholder.unparsed("amount", Integer.toString(definition.collect())));
                 player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 0.6f, 1.2f);
-                render();
+                if (view.completed()) {
+                    player.closeInventory();
+                } else {
+                    render();
+                }
             }
             case ALREADY_DONE -> plugin.messages().send(player, "turn-in-done");
             case NOT_ENOUGH -> {
@@ -144,6 +158,34 @@ public final class ContractMenu implements InventoryHolder {
                     List.of(
                             Placeholder.unparsed("amount", Integer.toString(definition.mine())),
                             Placeholder.parsed("material", materialName(definition.mineMaterial()))
+                    ),
+                    false
+            ));
+        }
+        if (definition.hasPlace()) {
+            inventory.setItem(PLACE, taskItem(
+                    definition.placeMaterial(),
+                    "task-place",
+                    "task-place-lore",
+                    view.place(),
+                    definition.place(),
+                    List.of(
+                            Placeholder.unparsed("amount", Integer.toString(definition.place())),
+                            Placeholder.parsed("material", materialName(definition.placeMaterial()))
+                    ),
+                    false
+            ));
+        }
+        if (definition.hasBreak()) {
+            inventory.setItem(BREAK, taskItem(
+                    definition.breakMaterial(),
+                    "task-break",
+                    "task-break-lore",
+                    view.breakBlocks(),
+                    definition.breakBlocks(),
+                    List.of(
+                            Placeholder.unparsed("amount", Integer.toString(definition.breakBlocks())),
+                            Placeholder.parsed("material", materialName(definition.breakMaterial()))
                     ),
                     false
             ));
@@ -226,6 +268,20 @@ public final class ContractMenu implements InventoryHolder {
                             Placeholder.unparsed("left", Integer.toString(definition.mine() - view.mine())),
                             Placeholder.parsed("material", materialName(definition.mineMaterial())))));
         }
+        if (definition.hasPlace() && view.place() < definition.place()) {
+            return item(Material.COMPASS,
+                    plugin.messages().get("next-name"),
+                    List.of(plugin.messages().get("next-place",
+                            Placeholder.unparsed("left", Integer.toString(definition.place() - view.place())),
+                            Placeholder.parsed("material", materialName(definition.placeMaterial())))));
+        }
+        if (definition.hasBreak() && view.breakBlocks() < definition.breakBlocks()) {
+            return item(Material.COMPASS,
+                    plugin.messages().get("next-name"),
+                    List.of(plugin.messages().get("next-break",
+                            Placeholder.unparsed("left", Integer.toString(definition.breakBlocks() - view.breakBlocks())),
+                            Placeholder.parsed("material", materialName(definition.breakMaterial())))));
+        }
         return item(Material.COMPASS,
                 plugin.messages().get("next-name"),
                 List.of(plugin.messages().get("next-done")));
@@ -277,10 +333,7 @@ public final class ContractMenu implements InventoryHolder {
     }
 
     private static String materialName(Material material) {
-        if (material == null) {
-            return "?";
-        }
-        return material.name().toLowerCase(Locale.ROOT).replace('_', ' ');
+        return MaterialNames.pretty(material);
     }
 
     @Override

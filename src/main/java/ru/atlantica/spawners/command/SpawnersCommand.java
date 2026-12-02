@@ -90,11 +90,10 @@ public final class SpawnersCommand implements CommandExecutor, TabCompleter {
         }
         ContractDefinition definition = plugin.settings().contract(target.type());
         if (definition == null) {
-            plugin.messages().send(sender, "no-contract-needed",
-                    Placeholder.parsed("type", "<white>" + SpawnerItems.pretty(target.type())));
+            plugin.messages().send(sender, "unsupported-spawner");
             return;
         }
-        new ContractMenu(plugin, player, target.type(), definition).open();
+        new ContractMenu(plugin, player, target.type(), definition, target.block()).open();
     }
 
     private void info(CommandSender sender) {
@@ -104,8 +103,7 @@ public final class SpawnersCommand implements CommandExecutor, TabCompleter {
             if (type != null) {
                 ContractDefinition definition = plugin.settings().contract(type);
                 if (definition == null) {
-                    plugin.messages().send(sender, "no-contract-needed",
-                            Placeholder.parsed("type", "<white>" + SpawnerItems.pretty(type)));
+                    plugin.messages().send(sender, "unsupported-spawner");
                     return;
                 }
                 ContractManager.ProgressView view = plugin.contracts().view(player, type);
@@ -131,7 +129,9 @@ public final class SpawnersCommand implements CommandExecutor, TabCompleter {
                     Placeholder.parsed("type", definition.display()),
                     Placeholder.unparsed("kill", Integer.toString(definition.kill())),
                     Placeholder.unparsed("collect", Integer.toString(definition.collect())),
-                    Placeholder.unparsed("mine", Integer.toString(definition.mine()))));
+                    Placeholder.unparsed("mine", Integer.toString(definition.mine())),
+                    Placeholder.unparsed("place", Integer.toString(definition.place())),
+                    Placeholder.unparsed("break", Integer.toString(definition.breakBlocks()))));
         }
     }
 
@@ -149,7 +149,7 @@ public final class SpawnersCommand implements CommandExecutor, TabCompleter {
             return;
         }
         EntityType type = parseType(args[2]);
-        if (type == null) {
+        if (type == null || plugin.settings().contract(type) == null) {
             plugin.messages().send(sender, "invalid-type", Placeholder.unparsed("input", args[2]));
             return;
         }
@@ -193,7 +193,7 @@ public final class SpawnersCommand implements CommandExecutor, TabCompleter {
             return;
         }
         EntityType type = parseType(args[1]);
-        if (type == null) {
+        if (type == null || plugin.settings().contract(type) == null) {
             plugin.messages().send(sender, "invalid-type", Placeholder.unparsed("input", args[1]));
             return;
         }

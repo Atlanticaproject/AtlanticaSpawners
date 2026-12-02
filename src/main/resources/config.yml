@@ -1,11 +1,15 @@
 # AtlanticaSpawners — ломаемые спавнеры и контракты.
 # Перезагрузка: /spawners reload
+#
+# Поддерживаются только спавнеры шахт и пещер:
+# зомби, скелет, паук, пещерный паук, крипер.
+# Остальные спавнеры плагин не трогает: их нельзя сломать через этот плагин.
 
 settings:
   # Проверять право atlantica.spawners.break (по умолчанию оно есть у всех).
   require-permission: true
-  # Требовать шёлковое касание, чтобы спавнер выпал. false — выпадает любой киркой.
-  require-silk-touch: false
+  # true — спавнер ломается только киркой с «Шёлковым касанием».
+  require-silk-touch: true
   # Взрывы не трогают спавнеры.
   explosion-proof: true
   # Поршни не двигают спавнеры.
@@ -24,130 +28,82 @@ settings:
 contracts:
   # Контракты включены.
   enabled: true
-  # true — сломать спавнер можно только после выполнения контракта.
-  # false — спавнер ломается сразу, контракт остаётся необязательным.
+  # true — один выполненный контракт открывает ровно один спавнер.
+  # После получения спавнера прогресс сбрасывается, для следующего нужен новый контракт.
   require-completion: true
 
-  # Задания: kill — убить мобов, collect — сдать дроп, mine — добыть блок.
+  # У каждого типа пять заданий:
+  # kill — убить мобов, collect — сдать дроп, mine — добыть руду,
+  # place — поставить блок, break — сломать блок.
   # Любое задание можно убрать, поставив 0.
   # reward-commands выполняются от консоли после выполнения контракта.
   types:
     ZOMBIE:
       display: "<green>Зомби"
-      kill: 20
-      collect: 16
+      kill: 15
+      collect: 12
       collect-material: ROTTEN_FLESH
-      mine: 32
-      mine-material: GRAVEL
+      mine: 24
+      mine-material: COAL_ORE
+      place: 16
+      place-material: TORCH
+      break: 32
+      break-material: STONE
       reward-commands:
-        - "xp add {player} 10 levels"
+        - "xp add {player} 3 levels"
 
     SKELETON:
       display: "<white>Скелет"
-      kill: 16
-      collect: 16
+      kill: 12
+      collect: 12
       collect-material: BONE
       mine: 24
-      mine-material: COAL_ORE
+      mine-material: IRON_ORE
+      place: 16
+      place-material: TORCH
+      break: 32
+      break-material: COBBLESTONE
       reward-commands:
-        - "xp add {player} 10 levels"
+        - "xp add {player} 3 levels"
 
     SPIDER:
-      display: "<white>Паук"
-      kill: 12
-      collect: 16
+      display: "<gray>Паук"
+      kill: 10
+      collect: 12
       collect-material: STRING
-      mine: 24
-      mine-material: COBWEB
+      mine: 16
+      mine-material: COPPER_ORE
+      place: 16
+      place-material: OAK_PLANKS
+      break: 24
+      break-material: COBWEB
       reward-commands:
-        - "xp add {player} 8 levels"
+        - "xp add {player} 3 levels"
 
     CAVE_SPIDER:
       display: "<aqua>Пещерный паук"
-      kill: 12
-      collect: 12
+      kill: 10
+      collect: 10
       collect-material: SPIDER_EYE
-      mine: 24
-      mine-material: COBWEB
+      mine: 16
+      mine-material: IRON_ORE
+      place: 16
+      place-material: TORCH
+      break: 24
+      break-material: MOSSY_COBBLESTONE
       reward-commands:
-        - "xp add {player} 8 levels"
+        - "xp add {player} 4 levels"
 
     CREEPER:
       display: "<green>Крипер"
-      kill: 10
-      collect: 12
+      kill: 8
+      collect: 10
       collect-material: GUNPOWDER
       mine: 24
-      mine-material: SAND
+      mine-material: COAL_ORE
+      place: 16
+      place-material: SAND
+      break: 24
+      break-material: SANDSTONE
       reward-commands:
-        - "xp add {player} 10 levels"
-
-    ENDERMAN:
-      display: "<light_purple>Эндермен"
-      kill: 8
-      collect: 6
-      collect-material: ENDER_PEARL
-      mine: 16
-      mine-material: END_STONE
-      reward-commands:
-        - "xp add {player} 15 levels"
-
-    BLAZE:
-      display: "<gold>Всполох"
-      kill: 12
-      collect: 8
-      collect-material: BLAZE_ROD
-      mine: 24
-      mine-material: NETHERRACK
-      reward-commands:
-        - "xp add {player} 15 levels"
-
-    SLIME:
-      display: "<green>Слизень"
-      kill: 10
-      collect: 12
-      collect-material: SLIME_BALL
-      mine: 16
-      mine-material: MOSS_BLOCK
-      reward-commands:
-        - "xp add {player} 10 levels"
-
-    MAGMA_CUBE:
-      display: "<red>Магмовый куб"
-      kill: 10
-      collect: 8
-      collect-material: MAGMA_CREAM
-      mine: 24
-      mine-material: MAGMA_BLOCK
-      reward-commands:
-        - "xp add {player} 15 levels"
-
-    HUSK:
-      display: "<yellow>Кадавр"
-      kill: 16
-      collect: 16
-      collect-material: ROTTEN_FLESH
-      mine: 24
-      mine-material: SAND
-      reward-commands:
-        - "xp add {player} 10 levels"
-
-    DROWNED:
-      display: "<aqua>Утопленник"
-      kill: 16
-      collect: 8
-      collect-material: COPPER_INGOT
-      mine: 16
-      mine-material: PRISMARINE
-      reward-commands:
-        - "xp add {player} 10 levels"
-
-    WITCH:
-      display: "<light_purple>Ведьма"
-      kill: 6
-      collect: 8
-      collect-material: GLOWSTONE_DUST
-      mine: 16
-      mine-material: BROWN_MUSHROOM_BLOCK
-      reward-commands:
-        - "xp add {player} 15 levels"
+        - "xp add {player} 4 levels"

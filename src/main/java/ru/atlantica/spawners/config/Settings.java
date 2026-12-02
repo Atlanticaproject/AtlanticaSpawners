@@ -83,13 +83,17 @@ public final class Settings {
                 int kill = Math.max(0, section.getInt("kill", 0));
                 int collect = Math.max(0, section.getInt("collect", 0));
                 int mine = Math.max(0, section.getInt("mine", 0));
-                if (kill == 0 && collect == 0 && mine == 0) {
+                int place = Math.max(0, section.getInt("place", 0));
+                int breakBlocks = Math.max(0, section.getInt("break", 0));
+                if (kill == 0 && collect == 0 && mine == 0 && place == 0 && breakBlocks == 0) {
                     log.warning("У контракта " + key + " нет ни одного задания, пропускаю");
                     continue;
                 }
 
                 Material collectMaterial = material(section.getString("collect-material"), Material.ROTTEN_FLESH, key, log);
                 Material mineMaterial = material(section.getString("mine-material"), Material.COBBLESTONE, key, log);
+                Material placeMaterial = material(section.getString("place-material"), Material.TORCH, key, log);
+                Material breakMaterial = material(section.getString("break-material"), Material.STONE, key, log);
                 if (collect > 0 && collectMaterial == null) {
                     log.warning("У контракта " + key + " неверный collect-material");
                     continue;
@@ -98,11 +102,20 @@ public final class Settings {
                     log.warning("У контракта " + key + " неверный mine-material");
                     continue;
                 }
+                if (place > 0 && placeMaterial == null) {
+                    log.warning("У контракта " + key + " неверный place-material");
+                    continue;
+                }
+                if (breakBlocks > 0 && breakMaterial == null) {
+                    log.warning("У контракта " + key + " неверный break-material");
+                    continue;
+                }
 
                 String display = section.getString("display", "<white>" + pretty(type));
                 List<String> rewards = List.copyOf(section.getStringList("reward-commands"));
                 contracts.put(type, new ContractDefinition(
-                        type, display, kill, collect, collectMaterial, mine, mineMaterial, rewards
+                        type, display, kill, collect, collectMaterial, mine, mineMaterial,
+                        place, placeMaterial, breakBlocks, breakMaterial, rewards
                 ));
             }
         }
@@ -125,7 +138,7 @@ public final class Settings {
                 contractsEnabled,
                 requireCompletion,
                 config.getBoolean("settings.require-permission", true),
-                config.getBoolean("settings.require-silk-touch", false),
+                config.getBoolean("settings.require-silk-touch", true),
                 config.getBoolean("settings.explosion-proof", true),
                 config.getBoolean("settings.piston-proof", true),
                 config.getBoolean("settings.open-contract-on-right-click", true),

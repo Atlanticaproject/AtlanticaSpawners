@@ -3,6 +3,7 @@ package ru.atlantica.spawners.contract;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Material;
 import org.bukkit.Sound;
+import org.bukkit.block.Block;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.EntityType;
@@ -30,14 +31,17 @@ public final class ContractManager {
         NOT_AVAILABLE
     }
 
-    public record ProgressView(int kill, int collect, int mine, boolean completed) {
+    public record ProgressView(int kill, int collect, int mine, int place, int breakBlocks, boolean completed) {
     }
 
     private static final class Progress {
         int kill;
         int collect;
         int mine;
+        int place;
+        int breakBlocks;
         boolean completed;
+        String bound;
     }
 
     private final AtlanticaSpawners plugin;
@@ -72,21 +76,51 @@ public final class ContractManager {
     public ProgressView view(Player player, EntityType type) {
         Progress progress = data.getOrDefault(player.getUniqueId(), Map.of()).get(type);
         if (progress == null) {
-            return new ProgressView(0, 0, 0, false);
+            return new ProgressView(0, 0, 0, 0, 0, false);
         }
-        return new ProgressView(progress.kill, progress.collect, progress.mine, progress.completed);
+        return new ProgressView(
+                progress.kill, progress.collect, progress.mine,
+                progress.place, progress.breakBlocks, progress.completed
+        );
     }
 
-    public boolean isUnlocked(Player player, EntityType type) {
+    public boolean isUnlocked(Player player, EntityType type, Block block) {
         if (!plugin.settings().contractsEnabled() || !plugin.settings().requireCompletion()) {
             return true;
         }
-        ContractDefinition definition = plugin.settings().contract(type);
-        if (definition == null) {
-            return true;
+        if (plugin.settings().contract(type) == null) {
+            return false;
         }
         Progress progress = data.getOrDefault(player.getUniqueId(), Map.of()).get(type);
-        return progress != null && progress.completed;
+        return progress != null
+                && progress.completed
+                && progress.bound != null
+                && progress.bound.equals(blockKey(block));
+    }
+
+    public boolean isBoundElsewhere(Player player, EntityType type, Block block) {
+        Progress progress = data.getOrDefault(player.getUniqueId(), Map.of()).get(type);
+        return progress != null
+                && progress.completed
+                && progress.bound != null
+                && !progress.bound.equals(blockKey(block));
+    }
+
+    /**
+     * Binds a contract to the spawner the player opened. A completed contract cannot be moved
+     * to another spawner of the same type.
+     */
+    public boolean bind(Player player, EntityType type, Block block) {
+        Progress progress = progress(player.getUniqueId(), type);
+        String key = blockKey(block);
+        if (progress.completed && progress.bound != null && !progress.bound.equals(key)) {
+            return false;
+        }
+        if (!key.equals(progress.bound)) {
+            progress.bound = key;
+            dirty = true;
+        }
+        return true;
     }
 
     public int doneTasks(Player player, ContractDefinition definition) {
@@ -98,6 +132,8 @@ public final class ContractManager {
         if (definition.hasKill() && progress.kill >= definition.kill()) done++;
         if (definition.hasCollect() && progress.collect >= definition.collect()) done++;
         if (definition.hasMine() && progress.mine >= definition.mine()) done++;
+        if (definition.hasPlace() && progress.place >= definition.place()) done++;
+        if (definition.hasBreak() && progress.breakBlocks >= definition.breakBlocks()) done++;
         return done;
     }
 
@@ -142,6 +178,48 @@ public final class ContractManager {
         }
     }
 
+    public void addPlace(Player player, Material material) {
+        if (!plugin.settings().contractsEnabled() || material == null) {
+            return;
+        }
+        for (ContractDefinition definition : plugin.settings().contracts()) {
+            if (!definition.hasPlace() || definition.placeMaterial() != material) {
+                continue;
+            }
+            Progress progress = progress(player.getUniqueId(), definition.type());
+            if (progress.completed || progress.place >= definition.place()) {
+                continue;
+            }
+            progress.place++;
+            dirty = true;
+            if (progress.place >= definition.place()) {
+                notifyTask(player, definition, "task-place-done", progress.place, definition.place());
+            }
+            checkCompletion(player, definition, progress);
+        }
+    }
+
+    public void addBreak(Player player, Material material) {
+        if (!plugin.settings().contractsEnabled() || material == null) {
+            return;
+        }
+        for (ContractDefinition definition : plugin.settings().contracts()) {
+            if (!definition.hasBreak() || definition.breakMaterial() != material) {
+                continue;
+            }
+            Progress progress = progress(player.getUniqueId(), definition.type());
+            if (progress.completed || progress.breakBlocks >= definition.breakBlocks()) {
+                continue;
+            }
+            progress.breakBlocks++;
+            dirty = true;
+            if (progress.breakBlocks >= definition.breakBlocks()) {
+                notifyTask(player, definition, "task-break-done", progress.breakBlocks, definition.breakBlocks());
+            }
+            checkCompletion(player, definition, progress);
+        }
+    }
+
     public TurnIn turnIn(Player player, EntityType type) {
         ContractDefinition definition = plugin.settings().contract(type);
         if (definition == null || !definition.hasCollect()) {
@@ -163,6 +241,35 @@ public final class ContractManager {
         notifyTask(player, definition, "task-collect-done", progress.collect, definition.collect());
         checkCompletion(player, definition, progress);
         return TurnIn.SUCCESS;
+    }
+
+    /**
+     * One completed contract unlocks exactly one spawner. Called after a successful break.
+     */
+    public boolean consume(Player player, EntityType type, Block block) {
+        if (!plugin.settings().contractsEnabled() || !plugin.settings().requireCompletion()) {
+            return false;
+        }
+        if (plugin.settings().contract(type) == null) {
+            return false;
+        }
+        Map<EntityType, Progress> map = data.get(player.getUniqueId());
+        if (map == null) {
+            return false;
+        }
+        Progress progress = map.get(type);
+        if (progress == null
+                || !progress.completed
+                || progress.bound == null
+                || !progress.bound.equals(blockKey(block))) {
+            return false;
+        }
+        map.remove(type);
+        if (map.isEmpty()) {
+            data.remove(player.getUniqueId());
+        }
+        dirty = true;
+        return true;
     }
 
     public void reset(UUID uuid, EntityType type) {
@@ -215,6 +322,10 @@ public final class ContractManager {
                 .computeIfAbsent(type, ignored -> new Progress());
     }
 
+    private static String blockKey(Block block) {
+        return block.getWorld().getUID() + ":" + block.getX() + ":" + block.getY() + ":" + block.getZ();
+    }
+
     private void notifyTask(Player player, ContractDefinition definition, String messageKey, int current, int amount) {
         plugin.messages().send(player, messageKey,
                 Placeholder.parsed("type", definition.display()),
@@ -229,7 +340,9 @@ public final class ContractManager {
         boolean killDone = !definition.hasKill() || progress.kill >= definition.kill();
         boolean collectDone = !definition.hasCollect() || progress.collect >= definition.collect();
         boolean mineDone = !definition.hasMine() || progress.mine >= definition.mine();
-        if (!(killDone && collectDone && mineDone)) {
+        boolean placeDone = !definition.hasPlace() || progress.place >= definition.place();
+        boolean breakDone = !definition.hasBreak() || progress.breakBlocks >= definition.breakBlocks();
+        if (!(killDone && collectDone && mineDone && placeDone && breakDone)) {
             return;
         }
 
@@ -259,6 +372,12 @@ public final class ContractManager {
         }
 
         YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
+        if (config.getInt("version", 1) < 2) {
+            plugin.getLogger().info("Старый формат contracts.yml: прогресс сброшен под пять заданий.");
+            dirty = true;
+            saveNow();
+            return;
+        }
         ConfigurationSection players = config.getConfigurationSection("players");
         if (players == null) {
             return;
@@ -294,7 +413,10 @@ public final class ContractManager {
                 progress.kill = Math.max(0, section.getInt("kill", 0));
                 progress.collect = Math.max(0, section.getInt("collect", 0));
                 progress.mine = Math.max(0, section.getInt("mine", 0));
+                progress.place = Math.max(0, section.getInt("place", 0));
+                progress.breakBlocks = Math.max(0, section.getInt("break", 0));
                 progress.completed = section.getBoolean("completed", false);
+                progress.bound = section.getString("bound");
                 map.put(type, progress);
             }
             if (!map.isEmpty()) {
@@ -310,6 +432,7 @@ public final class ContractManager {
         }
 
         YamlConfiguration config = new YamlConfiguration();
+        config.set("version", 2);
         for (Map.Entry<UUID, Map<EntityType, Progress>> playerEntry : data.entrySet()) {
             for (Map.Entry<EntityType, Progress> typeEntry : playerEntry.getValue().entrySet()) {
                 Progress progress = typeEntry.getValue();
@@ -317,7 +440,10 @@ public final class ContractManager {
                 config.set(path + ".kill", progress.kill);
                 config.set(path + ".collect", progress.collect);
                 config.set(path + ".mine", progress.mine);
+                config.set(path + ".place", progress.place);
+                config.set(path + ".break", progress.breakBlocks);
                 config.set(path + ".completed", progress.completed);
+                config.set(path + ".bound", progress.bound);
             }
         }
 

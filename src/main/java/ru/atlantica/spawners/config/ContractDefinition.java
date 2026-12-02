@@ -1,5 +1,6 @@
 package ru.atlantica.spawners.config;
 
+import org.bukkit.Material;
 import org.bukkit.entity.EntityType;
 
 import java.util.List;
@@ -9,9 +10,13 @@ public record ContractDefinition(
         String display,
         int kill,
         int collect,
-        org.bukkit.Material collectMaterial,
+        Material collectMaterial,
         int mine,
-        org.bukkit.Material mineMaterial,
+        Material mineMaterial,
+        int place,
+        Material placeMaterial,
+        int breakBlocks,
+        Material breakMaterial,
         List<String> rewards
 ) {
 
@@ -27,11 +32,21 @@ public record ContractDefinition(
         return mine > 0 && mineMaterial != null;
     }
 
+    public boolean hasPlace() {
+        return place > 0 && placeMaterial != null;
+    }
+
+    public boolean hasBreak() {
+        return breakBlocks > 0 && breakMaterial != null;
+    }
+
     public int totalTasks() {
         int total = 0;
         if (hasKill()) total++;
         if (hasCollect()) total++;
         if (hasMine()) total++;
+        if (hasPlace()) total++;
+        if (hasBreak()) total++;
         return total;
     }
 }
