@@ -1,0 +1,31 @@
+name: AtlanticaSpawners
+version: '${project.version}'
+main: ru.atlantica.spawners.AtlanticaSpawners
+api-version: '26.3'
+description: Breakable spawners, typed spawner items and per-player contracts
+authors: [Atlantica]
+website: https://github.com/Atlanticaproject/AtlanticaSpawners
+
+commands:
+  spawners:
+    description: Spawner contracts and administration
+    usage: /spawners help
+    aliases: [aspawner]
+    permission: atlantica.spawners.use
+
+permissions:
+  atlantica.spawners.use:
+    description: Allows /spawners help, info, list and contract
+    default: true
+  atlantica.spawners.break:
+    description: Allows breaking spawners
+    default: true
+  atlantica.spawners.contract:
+    description: Allows opening spawner contracts
+    default: true
+  atlantica.spawners.bypass:
+    description: Ignores contract requirements when breaking spawners
+    default: op
+  atlantica.spawners.admin:
+    description: Allows give, set, reset and reload
+    default: op

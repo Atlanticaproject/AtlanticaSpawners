@@ -1,0 +1,153 @@
+# AtlanticaSpawners — ломаемые спавнеры и контракты.
+# Перезагрузка: /spawners reload
+
+settings:
+  # Проверять право atlantica.spawners.break (по умолчанию оно есть у всех).
+  require-permission: true
+  # Требовать шёлковое касание, чтобы спавнер выпал. false — выпадает любой киркой.
+  require-silk-touch: false
+  # Взрывы не трогают спавнеры.
+  explosion-proof: true
+  # Поршни не двигают спавнеры.
+  piston-proof: true
+  # ПКМ пустой рукой по спавнеру открывает контракт.
+  open-contract-on-right-click: true
+  # Пауза между кликами в меню, миллисекунды.
+  click-cooldown-ms: 250
+  # Опыт за сломанный спавнер. 0 — не выдавать.
+  drop-experience: 0
+  # Миры, где плагин не работает.
+  disabled-worlds: []
+  # Как часто сохранять прогресс контрактов, секунды.
+  save-interval-seconds: 300
+
+contracts:
+  # Контракты включены.
+  enabled: true
+  # true — сломать спавнер можно только после выполнения контракта.
+  # false — спавнер ломается сразу, контракт остаётся необязательным.
+  require-completion: true
+
+  # Задания: kill — убить мобов, collect — сдать дроп, mine — добыть блок.
+  # Любое задание можно убрать, поставив 0.
+  # reward-commands выполняются от консоли после выполнения контракта.
+  types:
+    ZOMBIE:
+      display: "<green>Зомби"
+      kill: 20
+      collect: 16
+      collect-material: ROTTEN_FLESH
+      mine: 32
+      mine-material: GRAVEL
+      reward-commands:
+        - "xp add {player} 10 levels"
+
+    SKELETON:
+      display: "<white>Скелет"
+      kill: 16
+      collect: 16
+      collect-material: BONE
+      mine: 24
+      mine-material: COAL_ORE
+      reward-commands:
+        - "xp add {player} 10 levels"
+
+    SPIDER:
+      display: "<white>Паук"
+      kill: 12
+      collect: 16
+      collect-material: STRING
+      mine: 24
+      mine-material: COBWEB
+      reward-commands:
+        - "xp add {player} 8 levels"
+
+    CAVE_SPIDER:
+      display: "<aqua>Пещерный паук"
+      kill: 12
+      collect: 12
+      collect-material: SPIDER_EYE
+      mine: 24
+      mine-material: COBWEB
+      reward-commands:
+        - "xp add {player} 8 levels"
+
+    CREEPER:
+      display: "<green>Крипер"
+      kill: 10
+      collect: 12
+      collect-material: GUNPOWDER
+      mine: 24
+      mine-material: SAND
+      reward-commands:
+        - "xp add {player} 10 levels"
+
+    ENDERMAN:
+      display: "<light_purple>Эндермен"
+      kill: 8
+      collect: 6
+      collect-material: ENDER_PEARL
+      mine: 16
+      mine-material: END_STONE
+      reward-commands:
+        - "xp add {player} 15 levels"
+
+    BLAZE:
+      display: "<gold>Всполох"
+      kill: 12
+      collect: 8
+      collect-material: BLAZE_ROD
+      mine: 24
+      mine-material: NETHERRACK
+      reward-commands:
+        - "xp add {player} 15 levels"
+
+    SLIME:
+      display: "<green>Слизень"
+      kill: 10
+      collect: 12
+      collect-material: SLIME_BALL
+      mine: 16
+      mine-material: MOSS_BLOCK
+      reward-commands:
+        - "xp add {player} 10 levels"
+
+    MAGMA_CUBE:
+      display: "<red>Магмовый куб"
+      kill: 10
+      collect: 8
+      collect-material: MAGMA_CREAM
+      mine: 24
+      mine-material: MAGMA_BLOCK
+      reward-commands:
+        - "xp add {player} 15 levels"
+
+    HUSK:
+      display: "<yellow>Кадавр"
+      kill: 16
+      collect: 16
+      collect-material: ROTTEN_FLESH
+      mine: 24
+      mine-material: SAND
+      reward-commands:
+        - "xp add {player} 10 levels"
+
+    DROWNED:
+      display: "<aqua>Утопленник"
+      kill: 16
+      collect: 8
+      collect-material: COPPER_INGOT
+      mine: 16
+      mine-material: PRISMARINE
+      reward-commands:
+        - "xp add {player} 10 levels"
+
+    WITCH:
+      display: "<light_purple>Ведьма"
+      kill: 6
+      collect: 8
+      collect-material: GLOWSTONE_DUST
+      mine: 16
+      mine-material: BROWN_MUSHROOM_BLOCK
+      reward-commands:
+        - "xp add {player} 15 levels"
