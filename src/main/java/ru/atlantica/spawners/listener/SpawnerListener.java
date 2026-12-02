@@ -213,28 +213,34 @@ public final class SpawnerListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent event) {
-        if (plugin.settings().explosionProof()) {
+        if (plugin.settings().explosionProof()
+                && !plugin.settings().disabledWorld(event.getBlock().getWorld())) {
             event.blockList().removeIf(SpawnerItems::isSpawner);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onEntityExplode(EntityExplodeEvent event) {
-        if (plugin.settings().explosionProof()) {
+        if (plugin.settings().explosionProof()
+                && !plugin.settings().disabledWorld(event.getEntity().getWorld())) {
             event.blockList().removeIf(SpawnerItems::isSpawner);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onPistonExtend(BlockPistonExtendEvent event) {
-        if (plugin.settings().pistonProof() && containsSpawner(event.getBlocks())) {
+        if (plugin.settings().pistonProof()
+                && !plugin.settings().disabledWorld(event.getBlock().getWorld())
+                && containsSpawner(event.getBlocks())) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onPistonRetract(BlockPistonRetractEvent event) {
-        if (plugin.settings().pistonProof() && containsSpawner(event.getBlocks())) {
+        if (plugin.settings().pistonProof()
+                && !plugin.settings().disabledWorld(event.getBlock().getWorld())
+                && containsSpawner(event.getBlocks())) {
             event.setCancelled(true);
         }
     }
