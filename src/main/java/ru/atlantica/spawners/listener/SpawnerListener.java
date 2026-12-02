@@ -147,12 +147,12 @@ public final class SpawnerListener implements Listener {
         if (!SpawnerItems.isSpawner(block) || plugin.settings().disabledWorld(block.getWorld())) {
             return;
         }
+        Player player = event.getPlayer();
         ItemStack hand = event.getItem();
-        if (hand != null && hand.getType() != Material.AIR) {
+        if (hand != null && hand.getType() != Material.AIR && !player.isSneaking()) {
             return;
         }
 
-        Player player = event.getPlayer();
         if (!player.hasPermission("atlantica.spawners.contract")) {
             plugin.messages().send(player, "no-permission");
             return;
