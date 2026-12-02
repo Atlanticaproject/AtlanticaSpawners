@@ -86,7 +86,7 @@ contracts:
       collect: 10
       collect-material: SPIDER_EYE
       mine: 16
-      mine-material: IRON_ORE
+      mine-material: GOLD_ORE
       place: 16
       place-material: TORCH
       break: 24
@@ -100,7 +100,7 @@ contracts:
       collect: 10
       collect-material: GUNPOWDER
       mine: 24
-      mine-material: COAL_ORE
+      mine-material: REDSTONE_ORE
       place: 16
       place-material: SAND
       break: 24
