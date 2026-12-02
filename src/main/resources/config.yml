@@ -10,7 +10,7 @@ settings:
   explosion-proof: true
   # Поршни не двигают спавнеры.
   piston-proof: true
-  # ПКМ пустой рукой по спавнеру открывает контракт.
+  # ПКМ пустой рукой или Shift+ПКМ по спавнеру открывает контракт.
   open-contract-on-right-click: true
   # Пауза между кликами в меню, миллисекунды.
   click-cooldown-ms: 250
