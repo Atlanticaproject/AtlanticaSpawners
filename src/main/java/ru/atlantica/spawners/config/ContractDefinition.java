@@ -8,6 +8,7 @@ import java.util.List;
 public record ContractDefinition(
         EntityType type,
         String display,
+        Material icon,
         int kill,
         int collect,
         Material collectMaterial,
@@ -48,5 +49,15 @@ public record ContractDefinition(
         if (hasPlace()) total++;
         if (hasBreak()) total++;
         return total;
+    }
+
+    public int doneTasks(int kill, int collect, int mine, int place, int breakBlocks) {
+        int done = 0;
+        if (hasKill() && kill >= this.kill) done++;
+        if (hasCollect() && collect >= this.collect) done++;
+        if (hasMine() && mine >= this.mine) done++;
+        if (hasPlace() && place >= this.place) done++;
+        if (hasBreak() && breakBlocks >= this.breakBlocks) done++;
+        return done;
     }
 }

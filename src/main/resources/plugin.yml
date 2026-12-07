@@ -2,7 +2,7 @@ name: AtlanticaSpawners
 version: '${project.version}'
 main: ru.atlantica.spawners.AtlanticaSpawners
 api-version: '26.3'
-description: Breakable spawners, typed spawner items and per-player contracts
+description: Breakable spawners with timed per-block contracts, failures and extraction
 authors: [Atlantica]
 website: https://github.com/Atlanticaproject/AtlanticaSpawners
 
@@ -24,8 +24,8 @@ permissions:
     description: Allows opening spawner contracts
     default: true
   atlantica.spawners.bypass:
-    description: Ignores contract requirements when breaking spawners
-    default: op
+    description: Opens contracts without the contract permission (no free spawners)
+    default: false
   atlantica.spawners.admin:
     description: Allows give, set, reset and reload
     default: op

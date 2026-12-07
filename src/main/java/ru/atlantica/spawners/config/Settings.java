@@ -23,6 +23,7 @@ public final class Settings {
     private final boolean contractsEnabled;
     private final boolean requireCompletion;
     private final boolean requirePermission;
+    private final boolean requirePickaxe;
     private final boolean requireSilkTouch;
     private final boolean explosionProof;
     private final boolean pistonProof;
@@ -30,6 +31,13 @@ public final class Settings {
     private final long clickCooldownMs;
     private final int dropExperience;
     private final int saveIntervalSeconds;
+    private final int timeLimitMinutes;
+    private final int maxFailures;
+    private final boolean destroyOnMaxFailures;
+    private final boolean actionBarTimer;
+    private final boolean oneActivePerPlayer;
+    private final boolean antiFarmEnabled;
+    private final int antiFarmResetMinutes;
 
     private Settings(
             Map<EntityType, ContractDefinition> contracts,
@@ -37,19 +45,28 @@ public final class Settings {
             boolean contractsEnabled,
             boolean requireCompletion,
             boolean requirePermission,
+            boolean requirePickaxe,
             boolean requireSilkTouch,
             boolean explosionProof,
             boolean pistonProof,
             boolean openOnRightClick,
             long clickCooldownMs,
             int dropExperience,
-            int saveIntervalSeconds
+            int saveIntervalSeconds,
+            int timeLimitMinutes,
+            int maxFailures,
+            boolean destroyOnMaxFailures,
+            boolean actionBarTimer,
+            boolean oneActivePerPlayer,
+            boolean antiFarmEnabled,
+            int antiFarmResetMinutes
     ) {
         this.contracts = contracts;
         this.disabledWorlds = disabledWorlds;
         this.contractsEnabled = contractsEnabled;
         this.requireCompletion = requireCompletion;
         this.requirePermission = requirePermission;
+        this.requirePickaxe = requirePickaxe;
         this.requireSilkTouch = requireSilkTouch;
         this.explosionProof = explosionProof;
         this.pistonProof = pistonProof;
@@ -57,6 +74,13 @@ public final class Settings {
         this.clickCooldownMs = clickCooldownMs;
         this.dropExperience = dropExperience;
         this.saveIntervalSeconds = saveIntervalSeconds;
+        this.timeLimitMinutes = timeLimitMinutes;
+        this.maxFailures = maxFailures;
+        this.destroyOnMaxFailures = destroyOnMaxFailures;
+        this.actionBarTimer = actionBarTimer;
+        this.oneActivePerPlayer = oneActivePerPlayer;
+        this.antiFarmEnabled = antiFarmEnabled;
+        this.antiFarmResetMinutes = antiFarmResetMinutes;
     }
 
     public static Settings load(FileConfiguration config, Logger log) {
@@ -111,10 +135,15 @@ public final class Settings {
                     continue;
                 }
 
+                Material icon = material(section.getString("icon"), defaultIcon(type), key, log);
+                if (icon == null || !icon.isItem() || icon.isAir()) {
+                    icon = defaultIcon(type);
+                }
+
                 String display = section.getString("display", "<white>" + pretty(type));
                 List<String> rewards = List.copyOf(section.getStringList("reward-commands"));
                 contracts.put(type, new ContractDefinition(
-                        type, display, kill, collect, collectMaterial, mine, mineMaterial,
+                        type, display, icon, kill, collect, collectMaterial, mine, mineMaterial,
                         place, placeMaterial, breakBlocks, breakMaterial, rewards
                 ));
             }
@@ -131,6 +160,9 @@ public final class Settings {
 
         long clickCooldown = Math.max(0L, config.getLong("settings.click-cooldown-ms", 250L));
         int saveInterval = Math.max(30, config.getInt("settings.save-interval-seconds", 300));
+        int timeLimit = Math.max(1, config.getInt("contracts.time-limit-minutes", 60));
+        int maxFailures = Math.max(1, config.getInt("contracts.max-failures", 3));
+        int antiFarmMinutes = Math.max(1, config.getInt("contracts.anti-farm.reset-minutes", 15));
 
         return new Settings(
                 Map.copyOf(contracts),
@@ -138,13 +170,21 @@ public final class Settings {
                 contractsEnabled,
                 requireCompletion,
                 config.getBoolean("settings.require-permission", true),
+                config.getBoolean("settings.require-pickaxe", true),
                 config.getBoolean("settings.require-silk-touch", true),
                 config.getBoolean("settings.explosion-proof", true),
                 config.getBoolean("settings.piston-proof", true),
                 config.getBoolean("settings.open-contract-on-right-click", true),
                 clickCooldown,
                 Math.max(0, config.getInt("settings.drop-experience", 0)),
-                saveInterval
+                saveInterval,
+                timeLimit,
+                maxFailures,
+                config.getBoolean("contracts.destroy-on-max-failures", true),
+                config.getBoolean("contracts.action-bar-timer", true),
+                config.getBoolean("contracts.one-active-per-player", true),
+                config.getBoolean("contracts.anti-farm.enabled", true),
+                antiFarmMinutes
         );
     }
 
@@ -157,6 +197,17 @@ public final class Settings {
             log.warning("Неизвестный материал " + raw + " в контракте " + key);
         }
         return material;
+    }
+
+    private static Material defaultIcon(EntityType type) {
+        return switch (type) {
+            case ZOMBIE, ZOMBIE_VILLAGER, HUSK, DROWNED -> Material.ZOMBIE_HEAD;
+            case SKELETON, STRAY, BOGGED, WITHER_SKELETON -> Material.SKELETON_SKULL;
+            case SPIDER -> Material.SPIDER_EYE;
+            case CAVE_SPIDER -> Material.FERMENTED_SPIDER_EYE;
+            case CREEPER -> Material.CREEPER_HEAD;
+            default -> Material.SPAWNER;
+        };
     }
 
     private static String pretty(EntityType type) {
@@ -197,6 +248,10 @@ public final class Settings {
         return requirePermission;
     }
 
+    public boolean requirePickaxe() {
+        return requirePickaxe;
+    }
+
     public boolean requireSilkTouch() {
         return requireSilkTouch;
     }
@@ -223,5 +278,37 @@ public final class Settings {
 
     public int saveIntervalSeconds() {
         return saveIntervalSeconds;
+    }
+
+    public int timeLimitMinutes() {
+        return timeLimitMinutes;
+    }
+
+    public long timeLimitMillis() {
+        return timeLimitMinutes * 60_000L;
+    }
+
+    public int maxFailures() {
+        return maxFailures;
+    }
+
+    public boolean destroyOnMaxFailures() {
+        return destroyOnMaxFailures;
+    }
+
+    public boolean actionBarTimer() {
+        return actionBarTimer;
+    }
+
+    public boolean oneActivePerPlayer() {
+        return oneActivePerPlayer;
+    }
+
+    public boolean antiFarmEnabled() {
+        return antiFarmEnabled;
+    }
+
+    public int antiFarmResetMinutes() {
+        return antiFarmResetMinutes;
     }
 }

@@ -22,6 +22,11 @@ public final class MaterialNames {
         put(Material.GOLD_ORE, "золотая руда");
         put(Material.REDSTONE_ORE, "руда редстоуна");
         put(Material.TORCH, "факел");
+        put(Material.WALL_TORCH, "настенный факел");
+        put(Material.SOUL_TORCH, "факел душ");
+        put(Material.SOUL_WALL_TORCH, "настенный факел душ");
+        put(Material.REDSTONE_TORCH, "редстоун-факел");
+        put(Material.REDSTONE_WALL_TORCH, "настенный редстоун-факел");
         put(Material.COBBLESTONE, "булыжник");
         put(Material.MOSSY_COBBLESTONE, "замшелый булыжник");
         put(Material.STONE, "камень");

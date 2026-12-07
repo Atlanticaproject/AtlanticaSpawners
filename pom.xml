@@ -6,11 +6,11 @@
 
     <groupId>ru.atlantica.spawners</groupId>
     <artifactId>atlanticaspawners</artifactId>
-    <version>1.0.0</version>
+    <version>1.2.3</version>
     <packaging>jar</packaging>
 
     <name>AtlanticaSpawners</name>
-    <description>Breakable spawners with per-type contracts and typed spawner items</description>
+    <description>Breakable spawners with timed per-block contracts, failures and extraction</description>
 
     <properties>
         <java.version>25</java.version>

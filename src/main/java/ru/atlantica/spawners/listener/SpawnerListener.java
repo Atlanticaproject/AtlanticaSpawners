@@ -2,6 +2,7 @@ package ru.atlantica.spawners.listener;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
@@ -29,7 +30,10 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import ru.atlantica.spawners.AtlanticaSpawners;
 import ru.atlantica.spawners.config.ContractDefinition;
+import ru.atlantica.spawners.contract.ContractManager;
+import ru.atlantica.spawners.core.BlockKey;
 import ru.atlantica.spawners.core.SpawnerItems;
+import ru.atlantica.spawners.core.TimeFormat;
 import ru.atlantica.spawners.menu.ContractMenu;
 
 import java.util.HashMap;
@@ -39,9 +43,14 @@ import java.util.UUID;
 
 public final class SpawnerListener implements Listener {
 
+    private record BreakInfo(EntityType type) {
+    }
+
     private final AtlanticaSpawners plugin;
     private final Map<UUID, Long> clickCooldown = new HashMap<>();
     private final Map<UUID, Long> suppressOpen = new HashMap<>();
+    private final Map<String, BreakInfo> outcomes = new HashMap<>();
+    private final Map<String, Material> brokenMaterials = new HashMap<>();
 
     public SpawnerListener(AtlanticaSpawners plugin) {
         this.plugin = plugin;
@@ -50,11 +59,17 @@ public final class SpawnerListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBreakGate(BlockBreakEvent event) {
         Block block = event.getBlock();
-        if (!SpawnerItems.isSpawner(block) || plugin.settings().disabledWorld(block.getWorld())) {
+        if (plugin.settings().disabledWorld(block.getWorld())) {
             return;
         }
 
         Player player = event.getPlayer();
+        String key = BlockKey.of(block);
+        if (!SpawnerItems.isSpawner(block)) {
+            brokenMaterials.put(key, block.getType());
+            return;
+        }
+
         boolean bypass = player.hasPermission("atlantica.spawners.bypass");
         if (plugin.settings().requirePermission()
                 && !bypass
@@ -66,73 +81,89 @@ public final class SpawnerListener implements Listener {
 
         EntityType type = SpawnerItems.typeOf(block);
         ContractDefinition definition = plugin.settings().contract(type);
-        if (definition == null && !bypass) {
+        boolean portable = plugin.contracts().isPortable(block);
+
+        // Natural spawners outside the configured mine set stay untouched. A
+        // player-placed spawner stays portable so its owner can pick it up.
+        if (definition == null && !portable) {
             event.setCancelled(true);
             plugin.messages().send(player, "unsupported-spawner");
             return;
         }
 
-        if (!bypass && !canBreak(player)) {
+        ItemStack tool = player.getInventory().getItemInMainHand();
+        boolean pickaxe = tool != null && Tag.ITEMS_PICKAXES.isTagged(tool.getType());
+        if (plugin.settings().requirePickaxe() && !pickaxe) {
+            event.setCancelled(true);
+            plugin.messages().send(player, "break-need-pickaxe");
+            return;
+        }
+        boolean silk = pickaxe && tool.containsEnchantment(Enchantment.SILK_TOUCH);
+        if (plugin.settings().requireSilkTouch() && !silk) {
             event.setCancelled(true);
             plugin.messages().send(player, "break-need-silk");
             return;
         }
 
-        if (!bypass && definition != null && !plugin.contracts().isUnlocked(player, type, block)) {
+        boolean completed = definition != null && plugin.contracts().isUnlocked(player, block);
+        if (!portable && !completed) {
             event.setCancelled(true);
-            if (plugin.contracts().isBoundElsewhere(player, type, block)) {
-                plugin.messages().send(player, "contract-other-spawner");
+            plugin.messages().send(player, "break-locked");
+            ContractManager.ContractView view = plugin.contracts().view(player, block);
+            if (view != null) {
+                plugin.messages().send(player, "break-locked-timer",
+                        Placeholder.unparsed("time", TimeFormat.remaining(view.remaining())),
+                        Placeholder.unparsed("failures", Integer.toString(plugin.contracts().failures(block))),
+                        Placeholder.unparsed("max", Integer.toString(plugin.settings().maxFailures())));
             } else {
-                int done = plugin.contracts().doneTasks(player, definition);
-                plugin.messages().send(player, "break-locked",
-                        Placeholder.parsed("type", definition.display()),
-                        Placeholder.unparsed("done", Integer.toString(done)),
-                        Placeholder.unparsed("total", Integer.toString(definition.totalTasks())));
+                plugin.messages().send(player, "break-locked-hint");
             }
-            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.6f, 1.0f);
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 0.9f);
             return;
         }
 
         event.setDropItems(false);
         event.setExpToDrop(plugin.settings().dropExperience());
+        outcomes.put(key, new BreakInfo(type));
     }
 
     /**
-     * Runs after protection plugins had their say, so a cancelled break never drops a spawner item.
+     * Runs after protection plugins had their say, so a cancelled break never drops
+     * a spawner item and never counts as progress.
      */
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreakDrop(BlockBreakEvent event) {
-        if (event.isCancelled() || plugin.settings().disabledWorld(event.getBlock().getWorld())) {
-            return;
-        }
         Block block = event.getBlock();
+        if (plugin.settings().disabledWorld(block.getWorld())) {
+            return;
+        }
         Player player = event.getPlayer();
-        if (!SpawnerItems.isSpawner(block)) {
-            plugin.contracts().addMine(player, block.getType());
-            plugin.contracts().addBreak(player, block.getType());
+        String key = BlockKey.of(block);
+
+        BreakInfo info = outcomes.remove(key);
+        Material material = brokenMaterials.remove(key);
+        if (info == null) {
+            if (material != null) {
+                plugin.contracts().addMine(player, material, block);
+                plugin.contracts().addBreak(player, material, block);
+            }
             return;
         }
 
-        EntityType type = SpawnerItems.typeOf(block);
-        EntityType dropType = type == null ? EntityType.PIG : type;
-        boolean bypass = player.hasPermission("atlantica.spawners.bypass");
-        ItemStack drop = plugin.items().create(dropType);
+        plugin.contracts().onSpawnerBroken(block, player.getUniqueId());
+        suppressOpen.put(player.getUniqueId(), System.currentTimeMillis() + 1500L);
+
+        ContractDefinition definition = plugin.settings().contract(info.type());
+        String display = info.type() == null
+                ? "<white>спавнер"
+                : (definition == null ? "<white>" + SpawnerItems.pretty(info.type()) : definition.display());
+
+        ItemStack drop = plugin.items().createRegular(info.type());
         block.getWorld().dropItemNaturally(block.getLocation().add(0.5, 0.2, 0.5), drop);
-
-        if (!bypass) {
-            suppressOpen.put(player.getUniqueId(), System.currentTimeMillis() + 1500L);
-            if (plugin.contracts().consume(player, dropType, block)) {
-                plugin.messages().send(player, "contract-next");
-            }
-        }
-
-        ContractDefinition definition = plugin.settings().contract(dropType);
-        if (definition != null) {
-            plugin.messages().send(player, "break-success", Placeholder.parsed("type", definition.display()));
-        } else {
-            plugin.messages().send(player, "break-success",
-                    Placeholder.parsed("type", "<white>" + SpawnerItems.pretty(dropType)));
-        }
+        block.getWorld().spawnParticle(Particle.HAPPY_VILLAGER,
+                block.getLocation().add(0.5, 0.5, 0.5), 12, 0.3, 0.3, 0.3, 0.0);
+        block.getWorld().playSound(block.getLocation(), Sound.ENTITY_ITEM_PICKUP, 0.7f, 1.4f);
+        plugin.messages().send(player, "break-success", Placeholder.parsed("type", display));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -141,20 +172,33 @@ public final class SpawnerListener implements Listener {
         if (plugin.settings().disabledWorld(block.getWorld())) {
             return;
         }
-        plugin.contracts().addPlace(event.getPlayer(), block.getType());
+        plugin.contracts().addPlace(event.getPlayer(), block.getType(), block);
 
-        if (block.getType() != Material.SPAWNER) {
+        if (!SpawnerItems.isSpawner(block)) {
             return;
         }
         EntityType type = plugin.items().readType(event.getItemInHand());
         if (type == null) {
-            return;
+            type = plugin.items().typeOfItem(event.getItemInHand());
         }
-        BlockState state = block.getState();
-        if (state instanceof CreatureSpawner spawner) {
-            spawner.setSpawnedType(type);
-            spawner.update(true);
+        if (type != null) {
+            BlockState state = block.getState();
+            if (state instanceof CreatureSpawner spawner) {
+                spawner.setSpawnedType(type);
+                spawner.setDelay(20);
+                spawner.setMinSpawnDelay(200);
+                spawner.setMaxSpawnDelay(800);
+                spawner.setSpawnCount(4);
+                spawner.setMaxNearbyEntities(6);
+                spawner.update(true);
+            }
         }
+        if (plugin.items().isTest(event.getItemInHand())) {
+            plugin.contracts().clearPortable(block);
+        } else {
+            plugin.contracts().markPortable(block);
+        }
+        plugin.contracts().resetFailures(block);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -171,7 +215,9 @@ public final class SpawnerListener implements Listener {
         }
         Player player = event.getPlayer();
         ItemStack hand = event.getItem();
-        if (hand != null && hand.getType() != Material.AIR && !player.isSneaking()) {
+        boolean empty = hand == null || hand.getType() == Material.AIR;
+        boolean pickaxe = hand != null && Tag.ITEMS_PICKAXES.isTagged(hand.getType());
+        if (!empty && !pickaxe && !player.isSneaking()) {
             return;
         }
 
@@ -183,20 +229,42 @@ public final class SpawnerListener implements Listener {
             suppressOpen.remove(player.getUniqueId());
         }
 
-        if (!player.hasPermission("atlantica.spawners.contract")) {
-            plugin.messages().send(player, "no-permission");
+        if (plugin.contracts().isPortable(block)) {
             return;
         }
 
         EntityType type = SpawnerItems.typeOf(block);
         ContractDefinition definition = plugin.settings().contract(type);
         if (definition == null) {
-            event.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
             plugin.messages().send(player, "unsupported-spawner");
+            event.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
+            event.setUseItemInHand(org.bukkit.event.Event.Result.DENY);
+            return;
+        }
+        ContractManager.ContractView view = plugin.contracts().view(player, block);
+        if (view != null && view.completed()) {
+            return;
+        }
+
+        ContractManager.BusyInfo busy = plugin.contracts().busy(BlockKey.of(block), player.getUniqueId());
+        if (busy != null) {
+            plugin.messages().send(player, "spawner-busy",
+                    Placeholder.parsed("owner", busy.name()),
+                    Placeholder.unparsed("time", TimeFormat.remaining(busy.remaining())));
+            event.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
+            event.setUseItemInHand(org.bukkit.event.Event.Result.DENY);
+            return;
+        }
+
+        if (plugin.settings().requirePermission()
+                && !player.hasPermission("atlantica.spawners.bypass")
+                && !player.hasPermission("atlantica.spawners.contract")) {
+            plugin.messages().send(player, "no-permission");
             return;
         }
 
         event.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
+        event.setUseItemInHand(org.bukkit.event.Event.Result.DENY);
         new ContractMenu(plugin, player, type, definition, block).open();
     }
 
@@ -254,21 +322,17 @@ public final class SpawnerListener implements Listener {
         return false;
     }
 
-    private boolean canBreak(Player player) {
-        ItemStack tool = player.getInventory().getItemInMainHand();
-        if (!Tag.ITEMS_PICKAXES.isTagged(tool.getType())) {
-            return false;
-        }
-        return !plugin.settings().requireSilkTouch() || tool.containsEnchantment(Enchantment.SILK_TOUCH);
-    }
-
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onMenuClick(InventoryClickEvent event) {
         if (!(event.getView().getTopInventory().getHolder() instanceof ContractMenu menu)) {
             return;
         }
         event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player) || event.getClickedInventory() == null) {
+        if (!(event.getWhoClicked() instanceof Player player)) {
+            return;
+        }
+        if (event.getClickedInventory() == null
+                || !event.getClickedInventory().equals(event.getView().getTopInventory())) {
             return;
         }
 

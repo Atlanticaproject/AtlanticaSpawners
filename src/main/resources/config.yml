@@ -1,24 +1,27 @@
 # AtlanticaSpawners — ломаемые спавнеры и контракты.
 # Перезагрузка: /spawners reload
 #
-# Поддерживаются только спавнеры шахт и пещер:
+# Поддерживаются спавнеры шахт и пещер:
 # зомби, скелет, паук, пещерный паук, крипер.
-# Остальные спавнеры плагин не трогает: их нельзя сломать через этот плагин.
+# Остальные спавнеры плагин не трогает.
 
 settings:
   # Проверять право atlantica.spawners.break (по умолчанию оно есть у всех).
   require-permission: true
-  # true — спавнер ломается только киркой с «Шёлковым касанием».
+  # Ломать спавнер можно только киркой.
+  require-pickaxe: true
+  # true  — нужна кирка с «Шёлковым касанием»; без него спавнер не ломается.
+  # false — подойдёт любая кирка (если require-pickaxe: true).
   require-silk-touch: true
   # Взрывы не трогают спавнеры.
   explosion-proof: true
   # Поршни не двигают спавнеры.
   piston-proof: true
-  # ПКМ пустой рукой или Shift+ПКМ по спавнеру открывает контракт.
+  # ПКМ пустой рукой, киркой или Shift+ПКМ по спавнеру открывает контракт.
   open-contract-on-right-click: true
   # Пауза между кликами в меню, миллисекунды.
   click-cooldown-ms: 250
-  # Опыт за сломанный спавнер. 0 — не выдавать.
+  # Опыт за забранный спавнер. 0 — не выдавать.
   drop-experience: 0
   # Миры, где плагин не работает.
   disabled-worlds: []
@@ -28,82 +31,104 @@ settings:
 contracts:
   # Контракты включены.
   enabled: true
-  # true — один выполненный контракт открывает ровно один спавнер.
-  # После получения спавнера прогресс сбрасывается, для следующего нужен новый контракт.
+  # true — спавнер можно забрать только после выполнения контракта.
   require-completion: true
+
+  # Сколько минут даётся на выполнение после нажатия «Начать».
+  time-limit-minutes: 60
+  # Сколько провалов (истёкших таймеров) выдерживает спавнер.
+  max-failures: 3
+  # true — после лимита провалов спавнер уничтожается.
+  destroy-on-max-failures: true
+  # Показывать обратный отсчёт в action bar.
+  action-bar-timer: true
+  # Один активный контракт на игрока. У каждого спавнера свой отдельный прогресс.
+  one-active-per-player: true
+
+  # Защита от накрутки: блоки, поставленные игроком, не считаются в заданиях
+  # «добыть» и «сломать» в течение указанного времени.
+  anti-farm:
+    enabled: true
+    reset-minutes: 15
 
   # У каждого типа пять заданий:
   # kill — убить мобов, collect — сдать дроп, mine — добыть руду,
   # place — поставить блок, break — сломать блок.
   # Любое задание можно убрать, поставив 0.
+  # icon — предмет в шапке меню.
   # reward-commands выполняются от консоли после выполнения контракта.
   types:
     ZOMBIE:
       display: "<green>Зомби"
-      kill: 15
-      collect: 12
+      icon: ZOMBIE_HEAD
+      kill: 20
+      collect: 15
       collect-material: ROTTEN_FLESH
-      mine: 24
+      mine: 30
       mine-material: COAL_ORE
-      place: 16
+      place: 20
       place-material: TORCH
-      break: 32
+      break: 40
       break-material: STONE
       reward-commands:
-        - "xp add {player} 3 levels"
+        - "xp add {player} 4 levels"
 
     SKELETON:
       display: "<white>Скелет"
-      kill: 12
-      collect: 12
+      icon: SKELETON_SKULL
+      kill: 16
+      collect: 15
       collect-material: BONE
-      mine: 24
+      mine: 30
       mine-material: IRON_ORE
-      place: 16
+      place: 20
       place-material: TORCH
-      break: 32
+      break: 40
       break-material: COBBLESTONE
       reward-commands:
-        - "xp add {player} 3 levels"
+        - "xp add {player} 4 levels"
 
     SPIDER:
       display: "<gray>Паук"
-      kill: 10
-      collect: 12
+      icon: SPIDER_EYE
+      kill: 14
+      collect: 15
       collect-material: STRING
-      mine: 16
+      mine: 24
       mine-material: COPPER_ORE
-      place: 16
+      place: 20
       place-material: OAK_PLANKS
-      break: 24
+      break: 32
       break-material: COBWEB
       reward-commands:
-        - "xp add {player} 3 levels"
+        - "xp add {player} 4 levels"
 
     CAVE_SPIDER:
       display: "<aqua>Пещерный паук"
-      kill: 10
-      collect: 10
+      icon: FERMENTED_SPIDER_EYE
+      kill: 14
+      collect: 12
       collect-material: SPIDER_EYE
-      mine: 16
+      mine: 24
       mine-material: GOLD_ORE
-      place: 16
+      place: 20
       place-material: TORCH
-      break: 24
+      break: 32
       break-material: MOSSY_COBBLESTONE
       reward-commands:
-        - "xp add {player} 4 levels"
+        - "xp add {player} 5 levels"
 
     CREEPER:
       display: "<green>Крипер"
-      kill: 8
-      collect: 10
+      icon: CREEPER_HEAD
+      kill: 12
+      collect: 12
       collect-material: GUNPOWDER
-      mine: 24
+      mine: 30
       mine-material: REDSTONE_ORE
-      place: 16
+      place: 20
       place-material: SAND
-      break: 24
+      break: 32
       break-material: SANDSTONE
       reward-commands:
-        - "xp add {player} 4 levels"
+        - "xp add {player} 5 levels"
