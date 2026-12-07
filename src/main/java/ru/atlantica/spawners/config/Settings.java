@@ -6,8 +6,11 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.EntityType;
 
+import ru.atlantica.spawners.core.EntityNames;
+
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
@@ -19,6 +22,8 @@ import java.util.logging.Logger;
 public final class Settings {
 
     private final Map<EntityType, ContractDefinition> contracts;
+    private final Map<EntityType, ContractDefinition> automatic;
+    private final ContractDefinition fallback;
     private final Set<String> disabledWorlds;
     private final boolean contractsEnabled;
     private final boolean requireCompletion;
@@ -41,6 +46,8 @@ public final class Settings {
 
     private Settings(
             Map<EntityType, ContractDefinition> contracts,
+            Map<EntityType, ContractDefinition> automatic,
+            ContractDefinition fallback,
             Set<String> disabledWorlds,
             boolean contractsEnabled,
             boolean requireCompletion,
@@ -62,6 +69,8 @@ public final class Settings {
             int antiFarmResetMinutes
     ) {
         this.contracts = contracts;
+        this.automatic = automatic;
+        this.fallback = fallback;
         this.disabledWorlds = disabledWorlds;
         this.contractsEnabled = contractsEnabled;
         this.requireCompletion = requireCompletion;
@@ -149,8 +158,56 @@ public final class Settings {
             }
         }
 
-        if (contractsEnabled && contracts.isEmpty()) {
-            log.warning("Контракты включены, но contracts.types пуст — спавнеры будут ломаться без заданий");
+        boolean fallbackEnabled = config.getBoolean("contracts.fallback.enabled", true);
+        int fallbackKill = Math.max(0, config.getInt("contracts.fallback.kill", 10));
+        int fallbackMine = Math.max(0, config.getInt("contracts.fallback.mine", 24));
+        int fallbackPlace = Math.max(0, config.getInt("contracts.fallback.place", 16));
+        int fallbackBreak = Math.max(0, config.getInt("contracts.fallback.break", 24));
+        Material fallbackMineMaterial = material(config.getString("contracts.fallback.mine-material"),
+                Material.COBBLESTONE, "contracts.fallback", log);
+        Material fallbackPlaceMaterial = material(config.getString("contracts.fallback.place-material"),
+                Material.TORCH, "contracts.fallback", log);
+        Material fallbackBreakMaterial = material(config.getString("contracts.fallback.break-material"),
+                Material.STONE, "contracts.fallback", log);
+        if (fallbackMineMaterial == null) {
+            fallbackMineMaterial = Material.COBBLESTONE;
+        }
+        if (fallbackPlaceMaterial == null) {
+            fallbackPlaceMaterial = Material.TORCH;
+        }
+        if (fallbackBreakMaterial == null) {
+            fallbackBreakMaterial = Material.STONE;
+        }
+        List<String> fallbackRewards = List.copyOf(config.getStringList("contracts.fallback.reward-commands"));
+        if (fallbackRewards.isEmpty()) {
+            fallbackRewards = List.of("xp add {player} 3 levels");
+        }
+        ContractDefinition fallback = new ContractDefinition(
+                EntityType.UNKNOWN, "<gray>Автоконтракт", Material.SPAWNER,
+                fallbackKill, 0, null, fallbackMine, fallbackMineMaterial,
+                fallbackPlace, fallbackPlaceMaterial, fallbackBreak, fallbackBreakMaterial,
+                fallbackRewards
+        );
+
+        // Any living mob can sit in a spawner. Explicit types above keep their
+        // hand-tuned quest; every other mob gets the same readable fallback.
+        Map<EntityType, ContractDefinition> automatic = new EnumMap<>(EntityType.class);
+        if (contractsEnabled && fallbackEnabled) {
+            for (EntityType type : EntityType.values()) {
+                if (!automaticCandidate(type) || contracts.containsKey(type)) {
+                    continue;
+                }
+                automatic.put(type, new ContractDefinition(
+                        type, "<white>" + EntityNames.russian(type), defaultIcon(type),
+                        fallbackKill, 0, null, fallbackMine, fallbackMineMaterial,
+                        fallbackPlace, fallbackPlaceMaterial, fallbackBreak, fallbackBreakMaterial,
+                        fallbackRewards
+                ));
+            }
+        }
+
+        if (contractsEnabled && contracts.isEmpty() && automatic.isEmpty()) {
+            log.warning("Контракты включены, но нет ни одного типа — спавнеры будут ломаться без заданий");
         }
 
         Set<String> disabledWorlds = new HashSet<>();
@@ -166,6 +223,8 @@ public final class Settings {
 
         return new Settings(
                 Map.copyOf(contracts),
+                Map.copyOf(automatic),
+                fallback,
                 Set.copyOf(disabledWorlds),
                 contractsEnabled,
                 requireCompletion,
@@ -201,25 +260,41 @@ public final class Settings {
 
     private static Material defaultIcon(EntityType type) {
         return switch (type) {
-            case ZOMBIE, ZOMBIE_VILLAGER, HUSK, DROWNED -> Material.ZOMBIE_HEAD;
-            case SKELETON, STRAY, BOGGED, WITHER_SKELETON -> Material.SKELETON_SKULL;
+            case ZOMBIE, ZOMBIE_VILLAGER, HUSK, DROWNED, ZOMBIE_HORSE, ZOMBIE_NAUTILUS -> Material.ZOMBIE_HEAD;
+            case SKELETON, STRAY, BOGGED, WITHER_SKELETON, SKELETON_HORSE -> Material.SKELETON_SKULL;
             case SPIDER -> Material.SPIDER_EYE;
             case CAVE_SPIDER -> Material.FERMENTED_SPIDER_EYE;
             case CREEPER -> Material.CREEPER_HEAD;
+            case ENDERMAN, ENDERMITE -> Material.ENDER_PEARL;
+            case BLAZE -> Material.BLAZE_ROD;
+            case SLIME -> Material.SLIME_BALL;
+            case MAGMA_CUBE -> Material.MAGMA_CREAM;
+            case WITCH -> Material.REDSTONE;
+            case GUARDIAN, ELDER_GUARDIAN -> Material.PRISMARINE_SHARD;
+            case PIGLIN, PIGLIN_BRUTE, ZOMBIFIED_PIGLIN -> Material.GOLD_INGOT;
+            case HOGLIN, ZOGLIN -> Material.PORKCHOP;
             default -> Material.SPAWNER;
         };
     }
 
+    private static boolean automaticCandidate(EntityType type) {
+        return type != null
+                && type.isSpawnable()
+                && type.isAlive()
+                && type != EntityType.ARMOR_STAND
+                && type != EntityType.MANNEQUIN;
+    }
+
     private static String pretty(EntityType type) {
-        String key = type.getKey().getKey().replace('_', ' ');
-        if (key.isEmpty()) {
-            return type.name();
-        }
-        return Character.toUpperCase(key.charAt(0)) + key.substring(1);
+        return EntityNames.russian(type);
     }
 
     public ContractDefinition contract(EntityType type) {
-        return type == null ? null : contracts.get(type);
+        if (type == null) {
+            return null;
+        }
+        ContractDefinition configured = contracts.get(type);
+        return configured != null ? configured : automatic.get(type);
     }
 
     public Collection<ContractDefinition> contracts() {
@@ -228,8 +303,23 @@ public final class Settings {
 
     public List<ContractDefinition> sortedContracts() {
         List<ContractDefinition> list = new ArrayList<>(contracts.values());
-        list.sort((a, b) -> a.type().name().compareTo(b.type().name()));
+        list.sort(Comparator.comparing(definition -> definition.type().name()));
         return list;
+    }
+
+    public int automaticCount() {
+        return automatic.size();
+    }
+
+    public ContractDefinition fallback() {
+        return fallback;
+    }
+
+    public List<EntityType> supportedTypes() {
+        List<EntityType> types = new ArrayList<>(contracts.keySet());
+        types.addAll(automatic.keySet());
+        types.sort(Comparator.comparing(EntityType::name));
+        return types;
     }
 
     public boolean disabledWorld(World world) {

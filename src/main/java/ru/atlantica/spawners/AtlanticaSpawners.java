@@ -56,8 +56,9 @@ public final class AtlanticaSpawners extends JavaPlugin {
 
         this.pulse = getServer().getScheduler().runTaskTimer(this, this::pulse, 20L, 20L);
 
-        getLogger().info("AtlanticaSpawners включён, контрактов: " + settings.contracts().size()
-                + ", лимит: " + settings.timeLimitMinutes() + " мин, провалов до разрушения: " + settings.maxFailures());
+        getLogger().info("AtlanticaSpawners включён: " + settings.contracts().size()
+                + " своих контрактов, " + settings.automaticCount() + " автоматических, лимит: "
+                + settings.timeLimitMinutes() + " мин, провалов до разрушения: " + settings.maxFailures());
     }
 
     @Override

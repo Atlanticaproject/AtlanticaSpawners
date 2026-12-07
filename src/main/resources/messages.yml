@@ -38,6 +38,7 @@ info-regular: "<gray>Обычный спавнер: <type> <dark_gray>·</dark_g
 
 list-header: "<gray>Контракты <dark_gray>·</dark_gray> <white><minutes></white> <dark_gray>·</dark_gray> <gray>провалов до разрушения: <white><max></white>"
 list-entry: "<gray>• <type> <dark_gray>— убить <white><kill></white>, сдать <white><collect></white>, добыть <white><mine></white>, поставить <white><place></white>, сломать <white><break></white>"
+list-auto: "<gray>• и ещё <white><count></white> типов мобов <dark_gray>—</dark_gray> убить <white><kill></white>, добыть <white><mine></white>, поставить <white><place></white>, сломать <white><break></white>"
 
 give-success: "<gray>Выдано <white><amount>×</white> <type> <gray>игроку <white><player></white>."
 give-received: "<gray>Получено: <white><amount>×</white> <type><gray>."
@@ -57,7 +58,7 @@ break-no-contract: "<red>Контракт не выполнен — <type> <red>
 menu-portable: "<gray>Это переносной спавнер <type> <dark_gray>·</dark_gray> <gray>меню не требуется."
 menu-completed: "<gray>Контракт на <type> <gray>уже выполнен. <dark_gray>Ломайте киркой с Шёлковым касанием."
 menu-regular: "<gray>Обычный спавнер <type> <dark_gray>·</dark_gray> <gray>меню не требуется."
-unsupported-spawner: "<red>Этот спавнер не поддерживается. <gray>Доступны: зомби, скелет, паук, пещерный паук, крипер."
+unsupported-spawner: "<red>Этот тип не поддерживается. <gray>В спавнере должен быть живой моб."
 
 contract-disabled: "<red>Контракты сейчас отключены."
 contract-started: "<green>Контракт начат! <gray>У вас <white><time></white>."

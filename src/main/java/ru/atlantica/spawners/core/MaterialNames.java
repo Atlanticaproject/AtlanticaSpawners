@@ -34,6 +34,23 @@ public final class MaterialNames {
         put(Material.COBWEB, "паутина");
         put(Material.SAND, "песок");
         put(Material.SANDSTONE, "песчаник");
+        put(Material.NETHERRACK, "адский камень");
+        put(Material.NETHER_BRICKS, "адский кирпич");
+        put(Material.NETHER_QUARTZ_ORE, "кварцевая руда");
+        put(Material.OBSIDIAN, "обсидиан");
+        put(Material.PRISMARINE, "призмарин");
+        put(Material.PRISMARINE_BRICKS, "призмариновый кирпич");
+        put(Material.PRISMARINE_SHARD, "осколок призмарина");
+        put(Material.PACKED_ICE, "пакованный лёд");
+        put(Material.SNOW_BLOCK, "блок снега");
+        put(Material.COAL, "уголь");
+        put(Material.REDSTONE, "редстоун");
+        put(Material.GOLD_INGOT, "золотой слиток");
+        put(Material.ENDER_PEARL, "эндер-жемчуг");
+        put(Material.BLAZE_ROD, "огненный стержень");
+        put(Material.SLIME_BALL, "слизь");
+        put(Material.MAGMA_CREAM, "магмовая слизь");
+        put(Material.PORKCHOP, "свинина");
     }
 
     private MaterialNames() {

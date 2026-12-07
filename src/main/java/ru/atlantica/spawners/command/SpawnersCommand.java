@@ -201,6 +201,16 @@ public final class SpawnersCommand implements CommandExecutor, TabCompleter {
                     Placeholder.unparsed("place", Integer.toString(definition.place())),
                     Placeholder.unparsed("break", Integer.toString(definition.breakBlocks()))));
         }
+        int automatic = plugin.settings().automaticCount();
+        if (automatic > 0) {
+            ContractDefinition fallback = plugin.settings().fallback();
+            plugin.messages().send(sender, "list-auto",
+                    Placeholder.unparsed("count", Integer.toString(automatic)),
+                    Placeholder.unparsed("kill", Integer.toString(fallback.kill())),
+                    Placeholder.unparsed("mine", Integer.toString(fallback.mine())),
+                    Placeholder.unparsed("place", Integer.toString(fallback.place())),
+                    Placeholder.unparsed("break", Integer.toString(fallback.breakBlocks())));
+        }
     }
 
     private void give(CommandSender sender, String[] args) {
@@ -495,8 +505,8 @@ public final class SpawnersCommand implements CommandExecutor, TabCompleter {
 
     private List<String> typeNames() {
         List<String> names = new ArrayList<>();
-        for (ContractDefinition definition : plugin.settings().sortedContracts()) {
-            names.add(definition.type().name().toLowerCase(Locale.ROOT));
+        for (EntityType type : plugin.settings().supportedTypes()) {
+            names.add(type.name().toLowerCase(Locale.ROOT));
         }
         return names;
     }

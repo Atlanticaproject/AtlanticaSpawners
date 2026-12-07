@@ -161,10 +161,6 @@ public final class SpawnerItems {
     }
 
     public static String pretty(EntityType type) {
-        String key = type.getKey().getKey().replace('_', ' ');
-        if (key.isEmpty()) {
-            return type.name();
-        }
-        return Character.toUpperCase(key.charAt(0)) + key.substring(1);
+        return EntityNames.russian(type);
     }
 }

@@ -57,6 +57,20 @@ contracts:
   # Любое задание можно убрать, поставив 0.
   # icon — предмет в шапке меню.
   # reward-commands выполняются от консоли после выполнения контракта.
+  # Автоматический контракт для любого живого моба, которого нет в списке ниже.
+  # Так работают спавнеры Блейзов, эндерменов и прочих мобов из мира.
+  fallback:
+    enabled: true
+    kill: 10
+    mine: 24
+    mine-material: COBBLESTONE
+    place: 16
+    place-material: TORCH
+    break: 24
+    break-material: STONE
+    reward-commands:
+      - "xp add {player} 3 levels"
+
   types:
     ZOMBIE:
       display: "<green>Зомби"
@@ -130,5 +144,214 @@ contracts:
       place-material: SAND
       break: 32
       break-material: SANDSTONE
+      reward-commands:
+        - "xp add {player} 5 levels"
+
+    BLAZE:
+      display: "<gold>Всполох"
+      icon: BLAZE_ROD
+      kill: 24
+      collect: 16
+      collect-material: BLAZE_ROD
+      mine: 24
+      mine-material: NETHERRACK
+      place: 20
+      place-material: TORCH
+      break: 32
+      break-material: NETHER_BRICKS
+      reward-commands:
+        - "xp add {player} 6 levels"
+
+    ENDERMAN:
+      display: "<dark_purple>Эндермен"
+      icon: ENDER_PEARL
+      kill: 24
+      collect: 16
+      collect-material: ENDER_PEARL
+      mine: 32
+      mine-material: OBSIDIAN
+      place: 16
+      place-material: TORCH
+      break: 32
+      break-material: STONE
+      reward-commands:
+        - "xp add {player} 6 levels"
+
+    SLIME:
+      display: "<green>Слизень"
+      icon: SLIME_BALL
+      kill: 20
+      collect: 16
+      collect-material: SLIME_BALL
+      mine: 24
+      mine-material: COAL_ORE
+      place: 20
+      place-material: TORCH
+      break: 32
+      break-material: MOSSY_COBBLESTONE
+      reward-commands:
+        - "xp add {player} 4 levels"
+
+    MAGMA_CUBE:
+      display: "<red>Магмовый куб"
+      icon: MAGMA_CREAM
+      kill: 20
+      collect: 16
+      collect-material: MAGMA_CREAM
+      mine: 24
+      mine-material: NETHER_QUARTZ_ORE
+      place: 20
+      place-material: TORCH
+      break: 32
+      break-material: NETHER_BRICKS
+      reward-commands:
+        - "xp add {player} 5 levels"
+
+    SILVERFISH:
+      display: "<gray>Чешуйница"
+      icon: SPAWNER
+      kill: 20
+      collect: 0
+      mine: 24
+      mine-material: STONE
+      place: 20
+      place-material: TORCH
+      break: 32
+      break-material: COBBLESTONE
+      reward-commands:
+        - "xp add {player} 4 levels"
+
+    HUSK:
+      display: "<gold>Кадавр"
+      icon: ZOMBIE_HEAD
+      kill: 20
+      collect: 15
+      collect-material: ROTTEN_FLESH
+      mine: 30
+      mine-material: SANDSTONE
+      place: 20
+      place-material: TORCH
+      break: 40
+      break-material: SAND
+      reward-commands:
+        - "xp add {player} 5 levels"
+
+    DROWNED:
+      display: "<aqua>Утопленник"
+      icon: ZOMBIE_HEAD
+      kill: 20
+      collect: 15
+      collect-material: ROTTEN_FLESH
+      mine: 30
+      mine-material: COPPER_ORE
+      place: 20
+      place-material: TORCH
+      break: 40
+      break-material: PRISMARINE
+      reward-commands:
+        - "xp add {player} 5 levels"
+
+    STRAY:
+      display: "<aqua>Зимогор"
+      icon: SKELETON_SKULL
+      kill: 16
+      collect: 15
+      collect-material: BONE
+      mine: 30
+      mine-material: PACKED_ICE
+      place: 20
+      place-material: TORCH
+      break: 32
+      break-material: SNOW_BLOCK
+      reward-commands:
+        - "xp add {player} 5 levels"
+
+    WITHER_SKELETON:
+      display: "<dark_gray>Скелет-иссушитель"
+      icon: SKELETON_SKULL
+      kill: 24
+      collect: 16
+      collect-material: COAL
+      mine: 32
+      mine-material: NETHERRACK
+      place: 20
+      place-material: TORCH
+      break: 40
+      break-material: NETHER_BRICKS
+      reward-commands:
+        - "xp add {player} 6 levels"
+
+    PIGLIN:
+      display: "<gold>Пиглин"
+      icon: GOLD_INGOT
+      kill: 20
+      collect: 16
+      collect-material: GOLD_INGOT
+      mine: 24
+      mine-material: NETHERRACK
+      place: 20
+      place-material: TORCH
+      break: 32
+      break-material: NETHER_BRICKS
+      reward-commands:
+        - "xp add {player} 5 levels"
+
+    HOGLIN:
+      display: "<red>Хоглин"
+      icon: PORKCHOP
+      kill: 20
+      collect: 16
+      collect-material: PORKCHOP
+      mine: 24
+      mine-material: NETHERRACK
+      place: 20
+      place-material: TORCH
+      break: 32
+      break-material: NETHER_BRICKS
+      reward-commands:
+        - "xp add {player} 5 levels"
+
+    ZOGLIN:
+      display: "<dark_red>Зоглин"
+      icon: PORKCHOP
+      kill: 20
+      collect: 16
+      collect-material: ROTTEN_FLESH
+      mine: 24
+      mine-material: NETHERRACK
+      place: 20
+      place-material: TORCH
+      break: 32
+      break-material: NETHER_BRICKS
+      reward-commands:
+        - "xp add {player} 5 levels"
+
+    GUARDIAN:
+      display: "<aqua>Страж"
+      icon: PRISMARINE_SHARD
+      kill: 24
+      collect: 16
+      collect-material: PRISMARINE_SHARD
+      mine: 24
+      mine-material: PRISMARINE
+      place: 20
+      place-material: TORCH
+      break: 32
+      break-material: PRISMARINE_BRICKS
+      reward-commands:
+        - "xp add {player} 6 levels"
+
+    WITCH:
+      display: "<dark_purple>Ведьма"
+      icon: REDSTONE
+      kill: 20
+      collect: 16
+      collect-material: REDSTONE
+      mine: 24
+      mine-material: REDSTONE_ORE
+      place: 20
+      place-material: TORCH
+      break: 32
+      break-material: COBBLESTONE
       reward-commands:
         - "xp add {player} 5 levels"
