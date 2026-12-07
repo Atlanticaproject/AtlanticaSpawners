@@ -108,6 +108,17 @@ contracts:
   anti-farm:
     enabled: true
     reset-minutes: 15
+  fallback:
+    enabled: true
+    kill: 10
+    mine: 24
+    mine-material: COBBLESTONE
+    place: 16
+    place-material: TORCH
+    break: 24
+    break-material: STONE
+    reward-commands:
+      - "xp add {player} 3 levels"
   types:
     ZOMBIE:
       display: "<green>Зомби"
@@ -135,6 +146,8 @@ contracts:
 - Новый тип добавляется ключом `EntityType` в `contracts.types`. Материалы заданий —
   имена `Material` из Paper, `icon` — предмет в шапке меню.
 - Неизвестные типы и материалы пишутся в лог и пропускаются.
+- `contracts.fallback` задаёт контракт для любого живого моба, которого нет в
+  `contracts.types`. Отключите его, если нужны только ручные типы.
 
 ## Обновление с 1.0.0 / 1.1.0
 
